@@ -23,6 +23,7 @@
 <body>
 <button id="gonder" disabled>Fotoğraf hazırlanıyor…</button>
 <a id="tarayici" class="btn" hidden>Chrome'da aç</a>
+<a id="kanal" class="btn" hidden href="https://whatsapp.com/channel/0029Vb9qQZO3LdQL3oIGL60f">2. WhatsApp kanalını aç</a>
 <p id="durum" role="status"></p>
 <div class="kart"><img id="foto" alt="" hidden><pre id="metin"></pre></div>
 <p></p>
@@ -43,11 +44,26 @@
     durum('Bu sayfa FırsatStore kanalındaki butondan açılır.');
     return;
   }
+  // iPhone'da WhatsApp paylaşım listesinde kanal çıkmıyor: fotoğraf kaydedilir, metin kopyalanır, kanal açılır
+  var iphone = /iPhone|iPad/i.test(navigator.userAgent);
   var metin = veri.t, dosya = null, blob = null;
   el('metin').textContent = metin;
 
   function hazir() {
     var paylasir = !!navigator.share && (!dosya || (navigator.canShare && navigator.canShare({ files: [dosya] })));
+    if (iphone) {
+      el('kanal').hidden = false;
+      if (paylasir && dosya) {
+        el('gonder').disabled = false;
+        el('gonder').textContent = '1. Fotoğrafı kaydet, metni kopyala';
+        durum('Açılan listede "Görüntüyü Kaydet" seç.');
+      } else {
+        el('gonder').hidden = true;
+        durum(dosya ? "Fotoğrafa basılı tutup kaydet, aşağıdan metni kopyala, sonra kanalı aç."
+          : 'Fotoğraf alınamadı. Aşağıdan metni kopyala, sonra kanalı aç.');
+      }
+      return;
+    }
     if (paylasir) {
       el('gonder').disabled = false;
       el('gonder').textContent = dosya ? "WhatsApp'a resimli gönder" : "WhatsApp'a metni gönder";
@@ -68,9 +84,10 @@
   el('gonder').onclick = function () {
     // bazı telefonlarda açıklama taşınmıyor: metin panoda da dursun
     try { navigator.clipboard.writeText(metin).catch(function () {}); } catch (e) {}
-    var p = { text: metin };
+    var p = iphone ? {} : { text: metin };
     if (dosya) p.files = [dosya];
     navigator.share(p).then(function () {
+      if (iphone) { durum('Şimdi kanalı aç, + ile fotoğrafı seç, açıklamaya yapıştır.'); return; }
       durum('Gönderildi. Açıklama boş geldiyse metin kopyalandı, yapıştırabilirsin.');
     }, function (e) {
       if (e && e.name !== 'AbortError') durum('Paylaşım açılamadı. Aşağıdaki kopyala butonlarını kullan.');
